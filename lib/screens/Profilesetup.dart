@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Profilesetup extends StatefulWidget {
   const Profilesetup({super.key});
@@ -13,21 +17,48 @@ class _ProfilesetupState extends State<Profilesetup> {
   static const _muted = Color(0xFF774849);
   static const _border = Color(0xFFECA0A0);
 
-  final TextEditingController _name = TextEditingController(text: 'Ayesha Khan');
-  final TextEditingController _area =
-  TextEditingController(text: 'Jinnahabad, Abbottabad');
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _area = TextEditingController();
+  bool _loaded = false;
 
   String _gender = 'Woman';
   String _bloodGroup = 'B+';
   DateTime _dob = DateTime(1998, 5, 14);
   DateTime _lastDonation = DateTime(2026, 9, 12);
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Fill the form once with the saved profile
+    if (_loaded) return;
+    _loaded = true;
+    final profile = AppScope.read(context).profile;
+    _name.text = profile.name;
+    _area.text = profile.area;
+    _gender = profile.gender;
+    _bloodGroup = profile.bloodGroup;
+    _dob = profile.dateOfBirth;
+    _lastDonation = profile.lastDonation;
+  }
 
-  String _fmt(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  /// Saves the form. Returns false if a required field is empty.
+  bool _saveProfile() {
+    final name = _name.text.trim();
+    final area = _area.text.trim();
+    if (name.isEmpty || area.isEmpty) {
+      showMessage(context, 'Enter your full name and area.');
+      return false;
+    }
+    AppScope.read(context).saveProfile(UserProfile(
+      name: name,
+      area: area,
+      gender: _gender,
+      bloodGroup: _bloodGroup,
+      dateOfBirth: _dob,
+      lastDonation: _lastDonation,
+    ));
+    return true;
+  }
 
   @override
   void dispose() {
@@ -249,7 +280,7 @@ class _ProfilesetupState extends State<Profilesetup> {
                         Expanded(
                           child: _tapField(
                             'Date of birth',
-                            _fmt(_dob),
+                            formatDate(_dob),
                                 () => _pickDate(
                               _dob,
                               DateTime(1940),
@@ -278,7 +309,7 @@ class _ProfilesetupState extends State<Profilesetup> {
 
                     _tapField(
                       'Last donation',
-                      _fmt(_lastDonation),
+                      formatDate(_lastDonation),
                           () => _pickDate(
                         _lastDonation,
                         DateTime(2000),
@@ -308,8 +339,11 @@ class _ProfilesetupState extends State<Profilesetup> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () =>
-                      Navigator.pushNamed(context, '/permissions'),
+                  onPressed: () {
+                    if (_saveProfile()) {
+                      Navigator.pushNamed(context, '/permissions');
+                    }
+                  },
                   child: const Text(
                     'Save and continue',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

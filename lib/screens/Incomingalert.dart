@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Incomingalert extends StatelessWidget {
   const Incomingalert({super.key});
@@ -11,6 +14,10 @@ class Incomingalert extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.defaultNearbyRequest;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -52,17 +59,16 @@ class Incomingalert extends StatelessWidget {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/alert.png')
-                        child: Icon(Icons.notifications_active_outlined,
-                            color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/incoming alert.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'MATCHING REQUEST  ·  B+',
+                    Text(
+                      'MATCHING REQUEST  ·  ${request.bloodGroup}',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: _red,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -79,10 +85,10 @@ class Incomingalert extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Ayub Teaching Hospital is 2.4 km away. Review the details before you respond.',
+                    Text(
+                      '${request.hospital.name} is ${request.hospital.distanceKm} km away. Review the details before you respond.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: _muted, fontSize: 14),
+                      style: const TextStyle(color: _muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
 
@@ -95,21 +101,21 @@ class Incomingalert extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _border),
                       ),
-                      child: const Column(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '2 units  ·  Urgent',
-                            style: TextStyle(
+                            '${formatUnits(request.units)}  ·  ${request.urgency}',
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            'Needed today by 5:30 PM  ·  RH-0247',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                            '${formatNeededBy(request.neededBy)}  ·  ${request.id}',
+                            style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                       ),
@@ -134,7 +140,8 @@ class Incomingalert extends StatelessWidget {
                         ),
                       ),
                       onPressed: () => Navigator.pushReplacementNamed(
-                          context, '/requestdetails'),
+                          context, '/requestdetails',
+                          arguments: request),
                       child: const Text(
                         'View request details',
                         style: TextStyle(

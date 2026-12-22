@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/screens/Extendclosedialog.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Requesttracking extends StatelessWidget {
   const Requesttracking({super.key});
@@ -79,15 +83,41 @@ class Requesttracking extends StatelessWidget {
     );
   }
 
-  void _openDialog(BuildContext context) {
-    showDialog(
+  Future<void> _openDialog(BuildContext context, BloodRequest request) async {
+    final app = AppScope.read(context);
+    final action = await showDialog<String>(
       context: context,
-      builder: (_) =>  Extendclosedialog(),
+      builder: (_) => const Extendclosedialog(),
     );
+    if (action == null || !context.mounted) return;
+    if (action == 'extend') {
+      app.extendRequest(request);
+      showMessage(
+          context, 'Extended. ${formatNeededBy(request.neededBy)}.');
+    } else {
+      app.closeRequest(request);
+      showMessage(context, 'Request closed. Donors are no longer notified.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.myRequests.first;
+    final step = request.searchStep;
+    final active = request.isActive;
+    final badge = !active
+        ? request.status.label
+        : (request.verified ? 'Verified' : 'Active');
+
+    String waveStatus(int index) {
+      if (index < step) return 'Sent';
+      if (!active) return 'Stopped';
+      return index == step ? 'Notifying' : 'Next';
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -125,10 +155,10 @@ class Requesttracking extends StatelessWidget {
                     // Request id + Verified badge
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'RH-0248  /  O+ BLOOD',
-                            style: TextStyle(
+                            '${request.id}  /  ${request.bloodGroup} BLOOD',
+                            style: const TextStyle(
                               color: _red,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -139,19 +169,25 @@ class Requesttracking extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: _greenBg,
+                            color: active ? _greenBg : _soft,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.verified_user_outlined,
-                                  color: _green, size: 16),
-                              SizedBox(width: 8),
+                              Icon(
+                                  !active
+                                      ? Icons.block
+                                      : request.verified
+                                      ? Icons.verified_user_outlined
+                                      : Icons.search,
+                                  color: active ? _green : _muted,
+                                  size: 16),
+                              const SizedBox(width: 8),
                               Text(
-                                'Verified',
+                                badge,
                                 style: TextStyle(
-                                  color: _green,
+                                  color: active ? _green : _muted,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -162,18 +198,18 @@ class Requesttracking extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Ayub Teaching Hospital',
-                      style: TextStyle(
+                    Text(
+                      request.hospital.name,
+                      style: const TextStyle(
                         color: _dark,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Sara K.  ·  2 units  ·  Today by 6:00 PM',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                    Text(
+                      '${request.patient}  ·  ${formatUnits(request.units)}  ·  ${formatNeededBy(request.neededBy)}',
+                      style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                     const SizedBox(height: 8),
 
@@ -201,11 +237,13 @@ class Requesttracking extends StatelessWidget {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              _wave('3 km', 'Sent', _red),
+                              _wave('3 km', waveStatus(0), _red),
                               const SizedBox(width: 8),
-                              _wave('7 km', 'Notifying', _red),
+                              _wave('7 km', waveStatus(1),
+                                  step >= 1 ? _red : _border),
                               const SizedBox(width: 8),
-                              _wave('Region', 'Next', _border),
+                              _wave('Region', waveStatus(2),
+                                  step >= 2 ? _red : _border),
                             ],
                           ),
                         ],
@@ -216,9 +254,10 @@ class Requesttracking extends StatelessWidget {
                     // Counters
                     Row(
                       children: [
-                        _counter('18', 'Notified', _dark),
+                        _counter('${request.notified}', 'Notified', _dark),
                         const SizedBox(width: 8),
-                        _counter('1', 'Accepted', _green),
+                        _counter(
+                            '${request.donors.length}', 'Accepted', _green),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -233,91 +272,110 @@ class Requesttracking extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
 
-                    // Donor card
-                    GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, '/accepted'),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: _soft,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _border),
+                    if (request.donors.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'No donors have accepted yet.',
+                          style: TextStyle(color: _muted, fontSize: 14),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: _border,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'O+',
-                                style: TextStyle(
-                                  color: _dark,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                      ),
+
+                    // Donor cards
+                    for (final donor in request.donors) ...[
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/donordetails',
+                          arguments:
+                          DonorDetailsArgs(request: request, donor: donor),
+                        ),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: _soft,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: _border),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: _border,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  donor.bloodGroup,
+                                  style: const TextStyle(
+                                    color: _dark,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Hina A.',
-                                    style: TextStyle(
-                                      color: _dark,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      donor.name,
+                                      style: const TextStyle(
+                                        color: _dark,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    'Accepted  ·  2.1 km',
-                                    style: TextStyle(
-                                      color: _green,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
+                                    Text(
+                                      'Accepted  ·  ${donor.distanceKm} km',
+                                      style: const TextStyle(
+                                        color: _green,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            const Icon(Icons.chevron_right,
-                                color: _red, size: 20),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Early-search state button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: _red,
-                          side: const BorderSide(color: _border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                              const Icon(Icons.chevron_right,
+                                  color: _red, size: 20),
+                            ],
                           ),
                         ),
-                        onPressed: () =>
-                            Navigator.pushNamed(context, '/nodonorsfound'),
-                        child: const Text(
-                          'View early-search state',
-                          style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
+                    // Early-search state button
+                    if (active && request.donors.isEmpty) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: _red,
+                            side: const BorderSide(color: _border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/nodonorsfound',
+                                  arguments: request),
+                          child: const Text(
+                            'View early-search state',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
+                    ],
 
                     // Next update card
                     Container(
@@ -329,21 +387,27 @@ class Requesttracking extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _border),
                       ),
-                      child: const Column(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Next update',
-                            style: TextStyle(
+                            active ? 'Next update' : 'Search stopped',
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'If more matching donors are needed, the search will expand to the region.',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                            !active
+                                ? 'This request is no longer active.'
+                                : step == 0
+                                ? 'If more matching donors are needed, the search will expand to 7 km.'
+                                : step == 1
+                                ? 'If more matching donors are needed, the search will expand to the region.'
+                                : 'We’re searching the whole region.',
+                            style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                       ),
@@ -352,85 +416,81 @@ class Requesttracking extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: _red,
-                              side: const BorderSide(color: _border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+            if (active)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: _red,
+                                side: const BorderSide(color: _border),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                            ),
-                            onPressed: () => _openDialog(context),
-                            child: const Text(
-                              'Extend',
-                              style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600),
+                              onPressed: () => _openDialog(context, request),
+                              child: const Text(
+                                'Extend',
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: _red,
-                              side: const BorderSide(color: _border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: _red,
+                                side: const BorderSide(color: _border),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                            ),
-                            onPressed: () => _openDialog(context),
-                            child: const Text(
-                              'Close',
-                              style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600),
+                              onPressed: () => _openDialog(context, request),
+                              child: const Text(
+                                'Close',
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _red,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _red,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Share sheet opens here')),
-                        );
-                      },
-                      child: const Text(
-                        'Share via WhatsApp',
-                        style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600),
+                        onPressed: () => shareOnWhatsApp(context, request),
+                        child: const Text(
+                          'Share via WhatsApp',
+                          style: TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

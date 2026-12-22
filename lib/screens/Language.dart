@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
 
 class Language extends StatefulWidget {
   const Language({super.key});
@@ -124,7 +125,10 @@ class _LanguageState extends State<Language> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pushNamed(context, '/welcome'),
+                  onPressed: () {
+                    AppScope.read(context).setLanguage(_selected);
+                    Navigator.pushNamed(context, '/welcome');
+                  },
                   child: const Text(
                     'Continue',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

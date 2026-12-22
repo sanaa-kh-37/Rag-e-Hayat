@@ -52,10 +52,9 @@ class A3Nointernet extends StatelessWidget {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/offline.png')
-                        child: Icon(Icons.wifi_off_outlined,
-                            color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/no internet.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),

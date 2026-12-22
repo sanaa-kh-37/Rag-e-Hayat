@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Accepted extends StatelessWidget {
   const Accepted({super.key});
@@ -11,14 +15,12 @@ class Accepted extends StatelessWidget {
   static const _greenBg = Color(0xFFE4F4EC);
   static const _green = Color(0xFF146344);
 
-  void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.defaultNearbyRequest;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -60,16 +62,16 @@ class Accepted extends StatelessWidget {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/accepted.png')
-                        child: Icon(Icons.check_circle, color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/accepted illustration.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'DONOR RESPONSE  ·  RH-0247',
+                    Text(
+                      'DONOR RESPONSE  ·  ${request.id}',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: _red,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -131,18 +133,18 @@ class Accepted extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Ayub Teaching Hospital',
-                            style: TextStyle(
+                          Text(
+                            request.hospital.name,
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'B+  ·  2 units requested  ·  Today by 5:30 PM',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                          Text(
+                            '${request.bloodGroup}  ·  ${formatUnits(request.units)} requested  ·  ${formatNeededBy(request.neededBy)}',
+                            style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                       ),
@@ -165,7 +167,7 @@ class Accepted extends StatelessWidget {
                                 ),
                               ),
                               onPressed: () =>
-                                  _snack(context, 'Calling the blood bank...'),
+                                  callHospital(context, request.hospital),
                               child: const Text(
                                 'Call',
                                 style: TextStyle(
@@ -189,7 +191,7 @@ class Accepted extends StatelessWidget {
                                 ),
                               ),
                               onPressed: () =>
-                                  _snack(context, 'Map opens here'),
+                                  openHospitalMap(context, request.hospital),
                               child: const Text(
                                 'Open map',
                                 style: TextStyle(
@@ -218,8 +220,14 @@ class Accepted extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pushReplacementNamed(
-                      context, '/donationcomplete'),
+                  onPressed: () {
+                    final donation = app.completeDonation(request);
+                    Navigator.pushReplacementNamed(
+                      context,
+                      '/donationcomplete',
+                      arguments: donation,
+                    );
+                  },
                   child: const Text(
                     'Mark donation complete',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

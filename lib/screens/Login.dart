@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -20,6 +22,16 @@ class _LoginState extends State<Login> {
   void dispose() {
     _phone.dispose();
     super.dispose();
+  }
+
+  void _sendOtp() {
+    final digits = _phone.text;
+    if (digits.length != 10 || !digits.startsWith('3')) {
+      showMessage(context, 'Enter a 10-digit mobile number starting with 3.');
+      return;
+    }
+    AppScope.read(context).setPhone(digits);
+    Navigator.pushNamed(context, '/otp');
   }
 
   @override
@@ -190,7 +202,7 @@ class _LoginState extends State<Login> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pushNamed(context, '/otp'),
+                  onPressed: _sendOtp,
                   child: const Text(
                     'Send OTP',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:ragehayat/data/app_state.dart';
 import 'screens/A1Emptyrequests.dart';
 import 'screens/A2Nodonorsfound.dart';
 import 'screens/A3Nointernet.dart';
@@ -12,6 +13,7 @@ import 'screens/Createrequest.dart';
 import 'screens/CWelcome.dart';
 import 'screens/Donationcomplete.dart';
 import 'screens/Donationhistory.dart';
+import 'screens/Donordetails.dart';
 import 'screens/Donorofthemonth.dart';
 import 'screens/Editprofile.dart';
 import 'screens/Extendclosedialog.dart';
@@ -40,11 +42,28 @@ void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final AppState _appState = AppState();
+
+  @override
+  void dispose() {
+    _appState.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return AppScope(state: _appState, child: _buildApp());
+  }
+
+  Widget _buildApp() {
     return MaterialApp(
       title: 'Rag-e-Hayat',
       debugShowCheckedModeBanner: false,
@@ -75,6 +94,7 @@ class MyApp extends StatelessWidget {
         '/requestsubmitted': (_) => Requestsubmitted(),
         '/myrequests': (_) => Myrequests(),
         '/requesttracking': (_) => Requesttracking(),
+        '/donordetails': (_) => Donordetails(),
         '/extendclosedialog': (_) => Extendclosedialog(),
 
         // Donor
@@ -139,11 +159,10 @@ class _SplashState extends State<Splash> {
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            // Replace this Icon with your logo: Image.asset('assets/images/logo.png', width: 128)
-            Icon(Icons.water_drop, color: Colors.white, size: 96),
-            SizedBox(height: 16),
-            Text(
+          children: [
+            Image.asset('assets/images/Blood drop brand mark.png', width: 128),
+            const SizedBox(height: 16),
+            const Text(
               'Rag-e-Hayat',
               style: TextStyle(
                 color: Colors.white,
@@ -151,8 +170,8 @@ class _SplashState extends State<Splash> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            SizedBox(height: 8),
-            Text(
+            const SizedBox(height: 8),
+            const Text(
               'The vein of life',
               style: TextStyle(
                 color: Colors.white,

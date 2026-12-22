@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Notifications extends StatelessWidget {
   const Notifications({super.key});
@@ -19,9 +21,9 @@ class Notifications extends StatelessWidget {
   );
 
   Widget _item(BuildContext context, IconData icon, String title,
-      String subtitle, String route) {
+      String subtitle, String route, {Object? arguments}) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, route),
+      onTap: () => Navigator.pushNamed(context, route, arguments: arguments),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -62,6 +64,13 @@ class Notifications extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final match = app.matchingRequest;
+    final accepted = app.myRequests
+        .where((r) => r.isActive && r.donors.isNotEmpty)
+        .toList();
+    final badgeName =
+    app.donations.length >= 2 ? 'Repeat donor' : 'First donation';
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -115,22 +124,37 @@ class Notifications extends StatelessWidget {
 
                     _sectionLabel('TODAY'),
                     const SizedBox(height: 16),
-                    _item(
-                      context,
-                      Icons.notifications_active_outlined,
-                      'Urgent B+ request nearby',
-                      'Ayub Teaching Hospital  ·  2.4 km  ·  8 min ago',
-                      '/incomingalert',
-                    ),
-                    const SizedBox(height: 16),
-                    _item(
-                      context,
-                      Icons.check_circle_outline,
-                      'One donor accepted',
-                      'Your O+ request RH-0248  ·  25 min ago',
-                      '/requesttracking',
-                    ),
-                    const SizedBox(height: 16),
+                    if (match != null) ...[
+                      _item(
+                        context,
+                        Icons.notifications_active_outlined,
+                        '${match.bloodGroup} request nearby',
+                        '${match.hospital.name}  ·  ${match.hospital.distanceKm} km  ·  ${match.urgency}',
+                        '/incomingalert',
+                        arguments: match,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    for (final r in accepted) ...[
+                      _item(
+                        context,
+                        Icons.check_circle_outline,
+                        r.donors.length == 1
+                            ? 'One donor accepted'
+                            : '${r.donors.length} donors accepted',
+                        'Your ${r.bloodGroup} request ${r.id}',
+                        '/requesttracking',
+                        arguments: r,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    if (match == null && accepted.isEmpty) ...[
+                      const Text(
+                        'Nothing new right now.',
+                        style: TextStyle(color: _muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
                     _sectionLabel('EARLIER'),
                     const SizedBox(height: 16),
@@ -138,7 +162,7 @@ class Notifications extends StatelessWidget {
                       context,
                       Icons.emoji_events_outlined,
                       'Your donor badge is ready',
-                      'Repeat donor  ·  19 Dec',
+                      '$badgeName  ·  ${formatDate(app.donations.first.date)}',
                       '/badges',
                     ),
                   ],

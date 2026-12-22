@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/widgets/app_bottom_nav.dart';
+import 'package:ragehayat/data/app_state.dart';
 
 class Profile extends StatelessWidget {
   const Profile({super.key});
@@ -69,6 +70,7 @@ class Profile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       bottomNavigationBar: const AppBottomNav(currentIndex: 3),
@@ -120,10 +122,10 @@ class Profile extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Ayesha Khan',
-                                  style: TextStyle(
+                                  app.profile.name,
+                                  style: const TextStyle(
                                     color: _dark,
                                     fontSize: 22,
                                     fontWeight: FontWeight.w700,
@@ -137,9 +139,9 @@ class Profile extends StatelessWidget {
                                   color: _border,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Text(
-                                  'B+',
-                                  style: TextStyle(
+                                child: Text(
+                                  app.profile.bloodGroup,
+                                  style: const TextStyle(
                                     color: _dark,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -149,9 +151,9 @@ class Profile extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Jinnahabad, Abbottabad  ·  Donor & requester',
-                            style: TextStyle(color: _muted, fontSize: 11),
+                          Text(
+                            '${app.profile.area}  ·  Donor & requester',
+                            style: const TextStyle(color: _muted, fontSize: 11),
                           ),
                         ],
                       ),

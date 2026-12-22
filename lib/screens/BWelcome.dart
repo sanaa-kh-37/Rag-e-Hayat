@@ -30,10 +30,9 @@ class BWelcome extends StatelessWidget {
                         color: const Color(0xFFFFE8E8),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with your image:
-                        // Image.asset('assets/images/welcome2.png', height: 152)
-                        child: Icon(Icons.location_on, color: _red, size: 96),
+                      child: Image.asset(
+                        'assets/images/Welcome illustration 2.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),

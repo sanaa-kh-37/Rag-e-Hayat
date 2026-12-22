@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Otp extends StatefulWidget {
   const Otp({super.key});
@@ -37,6 +40,14 @@ class _OtpState extends State<Otp> {
       n.dispose();
     }
     super.dispose();
+  }
+
+  void _verify() {
+    if (_controllers.any((c) => c.text.isEmpty)) {
+      showMessage(context, 'Enter all 6 digits of the code.');
+      return;
+    }
+    Navigator.pushNamed(context, '/profilesetup');
   }
 
   Widget _box(int index) {
@@ -95,6 +106,7 @@ class _OtpState extends State<Otp> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -148,9 +160,9 @@ class _OtpState extends State<Otp> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Enter the 6-digit code sent to +92 300 000 0000.',
-                      style: TextStyle(color: _muted, fontSize: 14),
+                    Text(
+                      'Enter the 6-digit code sent to ${formatPhone(app.phone)}.',
+                      style: const TextStyle(color: _muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
 
@@ -207,8 +219,7 @@ class _OtpState extends State<Otp> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () =>
-                      Navigator.pushNamed(context, '/profilesetup'),
+                  onPressed: _verify,
                   child: const Text(
                     'Verify code',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

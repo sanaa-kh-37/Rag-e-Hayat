@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/widgets/option_sheet.dart';
 
-class Settings extends StatefulWidget {
+class Settings extends StatelessWidget {
   const Settings({super.key});
 
-  @override
-  State<Settings> createState() => _SettingsState();
-}
-
-class _SettingsState extends State<Settings> {
   static const _red = Color(0xFFBB2B29);
   static const _dark = Color(0xFF530404);
   static const _muted = Color(0xFF774849);
   static const _border = Color(0xFFECA0A0);
-
-  String _language = 'English';
-  bool _available = true;
 
   BoxDecoration get _cardDecoration => BoxDecoration(
     color: Colors.white,
@@ -68,51 +62,96 @@ class _SettingsState extends State<Settings> {
     );
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+  Future<void> _pickLanguage(BuildContext context) async {
+    final app = AppScope.read(context);
+    final result = await showOptionSheet(
+      context,
+      title: 'Choose your language',
+      options: const ['English', 'Urdu', 'Roman Urdu'],
+      selected: app.language,
     );
+    if (result != null) app.setLanguage(result);
   }
 
-  Future<void> _pickLanguage() async {
-    final result = await showModalBottomSheet<String>(
+  void _openAlertPreferences(BuildContext context) {
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFFFFF9F9),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Choose your language',
-                style: TextStyle(
-                  color: _dark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+      builder: (sheetContext) {
+        final app = AppScope.of(sheetContext);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Alert preferences',
+                  style: TextStyle(
+                    color: _dark,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                _switchRow(
+                  icon: Icons.notifications_outlined,
+                  title: 'Request alerts',
+                  subtitle: 'Matching requests and updates on yours',
+                  value: app.requestAlerts,
+                  onChanged: app.setRequestAlerts,
+                ),
+                const SizedBox(height: 16),
+                _switchRow(
+                  icon: Icons.water_drop_outlined,
+                  title: 'Donation alerts',
+                  subtitle: 'Cooldown and badge updates',
+                  value: app.donationAlerts,
+                  onChanged: app.setDonationAlerts,
+                ),
+              ],
             ),
-            for (final o in ['English', 'Urdu', 'Roman Urdu'])
-              ListTile(
-                title: Text(o, style: const TextStyle(color: _dark)),
-                trailing: o == _language
-                    ? const Icon(Icons.check_circle, color: _red)
-                    : null,
-                onTap: () => Navigator.pop(context, o),
-              ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _switchRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: _cardDecoration,
+      child: Row(
+        children: [
+          Icon(icon, color: _red, size: 24),
+          const SizedBox(width: 12),
+          Expanded(child: _titleSubtitle(title, subtitle)),
+          Switch(
+            value: value,
+            activeColor: Colors.white,
+            activeTrackColor: _red,
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: _border,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
-    if (result != null) setState(() => _language = result);
   }
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -175,48 +214,30 @@ class _SettingsState extends State<Settings> {
                     // Language
                     _row(
                       title: 'Language',
-                      subtitle: _language,
-                      onTap: _pickLanguage,
+                      subtitle: app.language,
+                      onTap: () => _pickLanguage(context),
                     ),
                     const SizedBox(height: 16),
 
-                    // Donor availability (switch)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      decoration: _cardDecoration,
-                      child: Row(
-                        children: [
-                          const Icon(Icons.favorite_outline,
-                              color: _red, size: 24),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _titleSubtitle(
-                              'Donor availability',
-                              _available
-                                  ? 'Matching alerts are on'
-                                  : 'Matching alerts are off',
-                            ),
-                          ),
-                          Switch(
-                            value: _available,
-                            activeColor: Colors.white,
-                            activeTrackColor: _red,
-                            inactiveThumbColor: Colors.white,
-                            inactiveTrackColor: _border,
-                            onChanged: (v) => setState(() => _available = v),
-                          ),
-                        ],
-                      ),
+                    _switchRow(
+                      icon: Icons.favorite_outline,
+                      title: 'Donor availability',
+                      subtitle: app.available
+                          ? 'Matching alerts are on'
+                          : 'Matching alerts are off',
+                      value: app.available,
+                      onChanged: app.setAvailable,
                     ),
                     const SizedBox(height: 16),
 
-                    _row(
+                    _switchRow(
                       icon: Icons.location_on_outlined,
                       title: 'Location access',
-                      subtitle: 'Approximate location allowed',
-                      onTap: () => _snack('Location settings open here'),
+                      subtitle: app.locationAllowed
+                          ? 'Approximate location allowed'
+                          : 'Location is off',
+                      value: app.locationAllowed,
+                      onChanged: app.setLocationAllowed,
                     ),
                     const SizedBox(height: 16),
 
@@ -224,7 +245,7 @@ class _SettingsState extends State<Settings> {
                       icon: Icons.notifications_outlined,
                       title: 'Alert preferences',
                       subtitle: 'Request and donation alerts',
-                      onTap: () => _snack('Alert preferences open here'),
+                      onTap: () => _openAlertPreferences(context),
                     ),
                     const SizedBox(height: 16),
 

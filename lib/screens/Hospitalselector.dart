@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
 
 class Hospitalselector extends StatefulWidget {
   const Hospitalselector({super.key});
@@ -16,13 +18,18 @@ class _HospitalselectorState extends State<Hospitalselector> {
 
   final TextEditingController _search = TextEditingController();
 
-  static const _hospitals = [
-    ('Ayub Teaching Hospital', 'Mandian · 2.4 km'),
-    ('District Headquarters Hospital', 'Abbottabad City · 3.7 km'),
-    ('Combined Military Hospital', 'Abbottabad Cantt · 4.1 km'),
-  ];
+  Hospital _selected = hospitals.first;
+  bool _loaded = false;
 
-  String _selected = 'Ayub Teaching Hospital';
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Start from the hospital already chosen in the form
+    if (_loaded) return;
+    _loaded = true;
+    final current = ModalRoute.of(context)?.settings.arguments as Hospital?;
+    if (current != null) _selected = current;
+  }
 
   @override
   void dispose() {
@@ -33,8 +40,8 @@ class _HospitalselectorState extends State<Hospitalselector> {
   @override
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
-    final visible = _hospitals
-        .where((h) => h.$1.toLowerCase().contains(query))
+    final visible = hospitals
+        .where((h) => h.name.toLowerCase().contains(query))
         .toList();
 
     return Scaffold(
@@ -141,7 +148,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
 
                     // Hospital rows
                     for (final h in visible) ...[
-                      _hospitalRow(h.$1, h.$2),
+                      _hospitalRow(h),
                       const SizedBox(height: 16),
                     ],
                     if (visible.isEmpty)
@@ -171,7 +178,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
                   ),
                   onPressed: () => Navigator.pop(context, _selected),
                   child: Text(
-                    'Use $_selected',
+                    'Use ${_selected.name}',
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600),
                   ),
@@ -184,10 +191,10 @@ class _HospitalselectorState extends State<Hospitalselector> {
     );
   }
 
-  Widget _hospitalRow(String name, String subtitle) {
-    final bool isSelected = _selected == name;
+  Widget _hospitalRow(Hospital hospital) {
+    final bool isSelected = _selected == hospital;
     return GestureDetector(
-      onTap: () => setState(() => _selected = name),
+      onTap: () => setState(() => _selected = hospital),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -205,7 +212,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name,
+                    hospital.name,
                     style: const TextStyle(
                       color: _dark,
                       fontSize: 14,
@@ -213,7 +220,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
                     ),
                   ),
                   Text(
-                    subtitle,
+                    '${hospital.area} · ${hospital.distanceKm} km',
                     style: const TextStyle(color: _muted, fontSize: 12),
                   ),
                 ],

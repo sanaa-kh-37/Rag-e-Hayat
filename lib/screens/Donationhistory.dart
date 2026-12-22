@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Donationhistory extends StatelessWidget {
   const Donationhistory({super.key});
@@ -9,10 +12,13 @@ class Donationhistory extends StatelessWidget {
   static const _border = Color(0xFFECA0A0);
   static const _soft = Color(0xFFFFE8E8);
 
-  Widget _row(BuildContext context, String hospital, String details,
-      {bool showChevron = false}) {
+  Widget _row(BuildContext context, Donation donation) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, '/certificate'),
+      onTap: () => Navigator.pushNamed(
+        context,
+        '/certificate',
+        arguments: donation,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -30,7 +36,7 @@ class Donationhistory extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    hospital,
+                    donation.hospitalName,
                     style: const TextStyle(
                       color: _dark,
                       fontSize: 14,
@@ -38,13 +44,13 @@ class Donationhistory extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    details,
+                    '${formatDate(donation.date)}  ·  ${donation.bloodGroup}  ·  ${formatUnits(donation.units)}',
                     style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ],
               ),
             ),
-            if (showChevron) const Icon(Icons.chevron_right, color: _red),
+            const Icon(Icons.chevron_right, color: _red),
           ],
         ),
       ),
@@ -53,6 +59,9 @@ class Donationhistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final donations = app.donations;
+    final units = donations.fold<int>(0, (sum, d) => sum + d.units);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -107,7 +116,7 @@ class Donationhistory extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Review the donations in your sample record.',
+                      'Review your past donations.',
                       style: TextStyle(color: _muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
@@ -121,39 +130,33 @@ class Donationhistory extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _border),
                       ),
-                      child: const Column(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '2 donations',
-                            style: TextStyle(
+                            donations.length == 1
+                                ? '1 donation'
+                                : '${donations.length} donations',
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            '2 units recorded  ·  2026',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                            '${formatUnits(units)} recorded',
+                            style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
 
-                    _row(
-                      context,
-                      'Ayub Teaching Hospital',
-                      '19 Dec 2026  ·  B+  ·  1 unit',
-                      showChevron: true,
-                    ),
-                    const SizedBox(height: 16),
-                    _row(
-                      context,
-                      'District Headquarters Hospital',
-                      '12 Sep 2026  ·  B+  ·  1 unit',
-                    ),
+                    for (final d in donations) ...[
+                      _row(context, d),
+                      const SizedBox(height: 16),
+                    ],
                   ],
                 ),
               ),

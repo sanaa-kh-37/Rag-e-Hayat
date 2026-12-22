@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Certificate extends StatelessWidget {
   const Certificate({super.key});
@@ -11,6 +14,10 @@ class Certificate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final donation =
+        ModalRoute.of(context)?.settings.arguments as Donation? ??
+            app.donations.first;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -51,13 +58,12 @@ class Certificate extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _border),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      // Replace with Image.asset('assets/images/logo.png', height: 48)
-                      Icon(Icons.workspace_premium_outlined,
-                          color: _red, size: 48),
-                      SizedBox(height: 8),
-                      Text(
+                      Image.asset('assets/images/Blood drop brand mark.png',
+                          height: 48),
+                      const SizedBox(height: 8),
+                      const Text(
                         'RAG-E-HAYAT  /  ABBOTTABAD',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -66,8 +72,8 @@ class Certificate extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
+                      const SizedBox(height: 8),
+                      const Text(
                         'Certificate of appreciation',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -76,40 +82,40 @@ class Certificate extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
+                      const SizedBox(height: 8),
+                      const Text(
                         'Presented to',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: _muted, fontSize: 12),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'Ayesha Khan',
+                        app.profile.name,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: _dark,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'In recognition of voluntarily donating blood at Ayub Teaching Hospital.',
+                        'In recognition of voluntarily donating blood at ${donation.hospitalName}.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 13),
+                        style: const TextStyle(color: _muted, fontSize: 13),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        '19 DEC 2026  ·  RH-CERT-0021',
+                        '${formatDate(donation.date).toUpperCase()}  ·  ${donation.certificateId}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: _red,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
+                      const SizedBox(height: 8),
+                      const Text(
                         'SAMPLE  ·  NOT AN OFFICIAL DOCUMENT',
                         textAlign: TextAlign.center,
                         style: TextStyle(

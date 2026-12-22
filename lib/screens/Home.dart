@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/widgets/app_bottom_nav.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
-class Home extends StatefulWidget {
+class Home extends StatelessWidget {
   const Home({super.key});
-
-  @override
-  State<Home> createState() => _HomeState();
-}
-
-class _HomeState extends State<Home> {
-  bool _available = true;
 
   static const _red = Color(0xFFBB2B29);
   static const _dark = Color(0xFF530404);
@@ -19,6 +15,10 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final available = app.available;
+    // The nearest request this donor can help with
+    final BloodRequest? nearest = app.matchingRequest;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
@@ -59,9 +59,9 @@ class _HomeState extends State<Home> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'SATURDAY, 19 DEC',
-                      style: TextStyle(
+                    Text(
+                      formatHeaderDate(DateTime.now()),
+                      style: const TextStyle(
                         color: _red,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -69,9 +69,9 @@ class _HomeState extends State<Home> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Salam, Ayesha',
-                      style: TextStyle(
+                    Text(
+                      'Salam, ${app.profile.firstName}',
+                      style: const TextStyle(
                         color: _dark,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
@@ -101,7 +101,7 @@ class _HomeState extends State<Home> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _available
+                                  available
                                       ? 'Available to help'
                                       : 'Not available',
                                   style: const TextStyle(
@@ -111,7 +111,7 @@ class _HomeState extends State<Home> {
                                   ),
                                 ),
                                 Text(
-                                  _available
+                                  available
                                       ? 'Matching alerts are on'
                                       : 'Matching alerts are off',
                                   style: const TextStyle(
@@ -121,12 +121,12 @@ class _HomeState extends State<Home> {
                             ),
                           ),
                           Switch(
-                            value: _available,
+                            value: available,
                             activeColor: Colors.white,
                             activeTrackColor: _red,
                             inactiveThumbColor: Colors.white,
                             inactiveTrackColor: _border,
-                            onChanged: (v) => setState(() => _available = v),
+                            onChanged: app.setAvailable,
                           ),
                         ],
                       ),
@@ -228,66 +228,76 @@ class _HomeState extends State<Home> {
                     ),
 
                     // Request card
-                    GestureDetector(
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/requestdetails'),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: _soft,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _border),
+                    if (nearest == null)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          'No nearby requests match your blood group right now.',
+                          style: TextStyle(color: _muted, fontSize: 14),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: _border,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'B+',
-                                style: TextStyle(
-                                  color: _dark,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                      )
+                    else
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(
+                            context, '/requestdetails',
+                            arguments: nearest),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: _soft,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: _border),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: _border,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  nearest.bloodGroup,
+                                  style: const TextStyle(
+                                    color: _dark,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Ayub Teaching Hospital',
-                                    style: TextStyle(
-                                      color: _dark,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      nearest.hospital.name,
+                                      style: const TextStyle(
+                                        color: _dark,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    '2 units  ·  2.4 km  ·  Urgent',
-                                    style: TextStyle(
-                                      color: _muted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
+                                    Text(
+                                      '${formatUnits(nearest.units)}  ·  ${nearest.hospital.distanceKm} km  ·  ${nearest.urgency}',
+                                      style: const TextStyle(
+                                        color: _muted,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            const Icon(Icons.chevron_right,
-                                color: _red, size: 20),
-                          ],
+                              const Icon(Icons.chevron_right,
+                                  color: _red, size: 20),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                     const SizedBox(height: 12),
 
                     // Community spotlight

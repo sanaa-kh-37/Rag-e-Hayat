@@ -77,10 +77,6 @@ class _A1EmptyrequestsState extends State<A1Emptyrequests> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.filter_list, color: _red),
-                    onPressed: () {},
-                  ),
                 ],
               ),
             ),
@@ -110,9 +106,9 @@ class _A1EmptyrequestsState extends State<A1Emptyrequests> {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/empty.png')
-                        child: Icon(Icons.inbox_outlined, color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/empty requests.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),

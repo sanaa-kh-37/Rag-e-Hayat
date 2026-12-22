@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Donationcomplete extends StatelessWidget {
   const Donationcomplete({super.key});
@@ -11,6 +14,10 @@ class Donationcomplete extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final donation =
+        ModalRoute.of(context)?.settings.arguments as Donation? ??
+            app.donations.first;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -51,14 +58,14 @@ class Donationcomplete extends StatelessWidget {
                           color: _soft,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Center(
-                          // Replace with Image.asset('assets/images/complete.png')
-                          child: Icon(Icons.favorite, color: _red, size: 80),
+                        child: Image.asset(
+                          'assets/images/donation complete.png',
+                          fit: BoxFit.contain,
                         ),
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'DONATION LOGGED  ·  SAMPLE',
+                        'DONATION LOGGED',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: _red,
@@ -67,10 +74,10 @@ class Donationcomplete extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Thank you, Ayesha',
+                      Text(
+                        'Thank you, ${app.profile.firstName}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: _dark,
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
@@ -78,7 +85,7 @@ class Donationcomplete extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Your donation has been recorded in this sample journey.',
+                        'Your donation has been added to your history.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: _muted, fontSize: 14),
                       ),
@@ -93,21 +100,21 @@ class Donationcomplete extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: _border),
                         ),
-                        child: const Column(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '1 unit  ·  B+',
-                              style: TextStyle(
+                              '${formatUnits(donation.units)}  ·  ${donation.bloodGroup}',
+                              style: const TextStyle(
                                 color: _dark,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
-                              'Ayub Teaching Hospital  ·  19 Dec 2026',
-                              style: TextStyle(color: _muted, fontSize: 12),
+                              '${donation.hospitalName}  ·  ${formatDate(donation.date)}',
+                              style: const TextStyle(color: _muted, fontSize: 12),
                             ),
                           ],
                         ),

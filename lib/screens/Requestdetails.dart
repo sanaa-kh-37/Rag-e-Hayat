@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Requestdetails extends StatelessWidget {
   const Requestdetails({super.key});
@@ -39,8 +42,32 @@ class Requestdetails extends StatelessWidget {
     );
   }
 
+  void _decline(BuildContext context, AppState app, BloodRequest request) {
+    app.reply(request, DonorReply.declined);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Request declined.'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => app.reply(request, DonorReply.none),
+          ),
+        ),
+      );
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.defaultNearbyRequest;
+    final reply = request.reply;
+    final blockReason = reply == DonorReply.none
+        ? app.acceptBlockReason(request)
+        : null;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -78,31 +105,32 @@ class Requestdetails extends StatelessWidget {
                     // Badges
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _greenBg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.verified_user_outlined,
-                                  color: _green, size: 16),
-                              SizedBox(width: 8),
-                              Text(
-                                'Verified',
-                                style: TextStyle(
-                                  color: _green,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                        if (request.verified)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _greenBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.verified_user_outlined,
+                                    color: _green, size: 16),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Verified',
+                                  style: TextStyle(
+                                    color: _green,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
+                        if (request.verified) const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 8),
@@ -110,9 +138,9 @@ class Requestdetails extends StatelessWidget {
                             color: _border,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
-                            'B+',
-                            style: TextStyle(
+                          child: Text(
+                            request.bloodGroup,
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -122,9 +150,9 @@ class Requestdetails extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'URGENT  /  RH-0247',
-                      style: TextStyle(
+                    Text(
+                      '${request.urgency.toUpperCase()}  /  ${request.id}',
+                      style: const TextStyle(
                         color: _red,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -132,18 +160,18 @@ class Requestdetails extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Ayub Teaching Hospital',
-                      style: TextStyle(
+                    Text(
+                      request.hospital.name,
+                      style: const TextStyle(
                         color: _dark,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Mandian, Abbottabad  ·  2.4 km away',
-                      style: TextStyle(color: _muted, fontSize: 14),
+                    Text(
+                      '${request.hospital.area}  ·  ${request.hospital.distanceKm} km away',
+                      style: const TextStyle(color: _muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
 
@@ -159,9 +187,11 @@ class Requestdetails extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _statColumn('UNITS NEEDED', '2 units'),
+                          _statColumn('UNITS NEEDED', formatUnits(request.units)),
                           const SizedBox(width: 8),
-                          _statColumn('NEEDED BY', '5:30 PM'),
+                          _statColumn(
+                              'NEEDED BY ${formatDay(request.neededBy).toUpperCase()}',
+                              formatTime(request.neededBy)),
                         ],
                       ),
                     ),
@@ -177,23 +207,24 @@ class Requestdetails extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _border),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.person_outline, color: _red, size: 24),
-                          SizedBox(width: 12),
+                          const Icon(Icons.person_outline,
+                              color: _red, size: 24),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Patient: Hamza R.',
-                                  style: TextStyle(
+                                  'Patient: ${request.patient}',
+                                  style: const TextStyle(
                                     color: _dark,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                Text(
+                                const Text(
                                   'Report to the hospital blood bank on arrival.',
                                   style:
                                   TextStyle(color: _muted, fontSize: 11),
@@ -209,58 +240,91 @@ class Requestdetails extends StatelessWidget {
                       'Confirm donation eligibility with the blood bank before donating.',
                       style: TextStyle(color: _muted, fontSize: 12),
                     ),
+                    if (blockReason != null) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        blockReason,
+                        style: const TextStyle(
+                          color: _red,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (reply == DonorReply.donated) ...[
+                      const SizedBox(height: 16),
+                      const Text(
+                        'You have already donated for this request.',
+                        style: TextStyle(
+                          color: _green,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _red,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+            if (reply != DonorReply.donated)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _red,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        // Disabled when the donor can't help with this request
+                        onPressed: blockReason != null
+                            ? null
+                            : () {
+                          if (reply != DonorReply.accepted) {
+                            app.reply(request, DonorReply.accepted);
+                          }
+                          Navigator.pushNamed(context, '/accepted',
+                              arguments: request);
+                        },
+                        child: Text(
+                          reply == DonorReply.accepted
+                              ? 'View your response'
+                              : 'Accept request',
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      onPressed: () =>
-                          Navigator.pushNamed(context, '/accepted'),
-                      child: const Text(
-                        'Accept request',
-                        style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600),
-                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: _red,
-                        side: const BorderSide(color: _border),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: _red,
+                          side: const BorderSide(color: _border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => _decline(context, app, request),
+                        child: const Text(
+                          'Decline',
+                          style: TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text(
-                        'Decline',
-                        style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600),
-                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

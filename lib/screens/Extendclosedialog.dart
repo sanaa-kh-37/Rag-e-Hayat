@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Returns 'extend', 'close', or null if cancelled.
 class Extendclosedialog extends StatelessWidget {
   const Extendclosedialog({super.key});
 
@@ -49,7 +50,7 @@ class Extendclosedialog extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(context, 'extend'),
                 child: const Text(
                   'Extend by 2 hours',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -69,7 +70,7 @@ class Extendclosedialog extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(context, 'close'),
                 child: const Text(
                   'Close this request',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

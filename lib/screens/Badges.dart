@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Badges extends StatelessWidget {
   const Badges({super.key});
@@ -57,6 +59,12 @@ class Badges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    // Newest first, so the last one is the first donation ever
+    final donations = app.donations;
+    final first = donations.isNotEmpty ? donations.last : null;
+    final second =
+    donations.length >= 2 ? donations[donations.length - 2] : null;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -98,10 +106,9 @@ class Badges extends StatelessWidget {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/badges.png')
-                        child: Icon(Icons.emoji_events_outlined,
-                            color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/badges.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -135,13 +142,17 @@ class Badges extends StatelessWidget {
                     _badgeRow(
                       Icons.workspace_premium_outlined,
                       'First donation',
-                      'Earned 12 Sep 2026',
+                      first == null
+                          ? 'Make your first donation to earn this'
+                          : 'Earned ${formatDate(first.date)}',
                     ),
                     const SizedBox(height: 16),
                     _badgeRow(
                       Icons.repeat,
                       'Repeat donor',
-                      'Earned 19 Dec 2026',
+                      second == null
+                          ? 'Donate a second time to earn this'
+                          : 'Earned ${formatDate(second.date)}',
                     ),
                     const SizedBox(height: 16),
                     _badgeRow(

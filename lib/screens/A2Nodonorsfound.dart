@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
 
 class A2Nodonorsfound extends StatelessWidget {
   const A2Nodonorsfound({super.key});
@@ -11,6 +13,15 @@ class A2Nodonorsfound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.myRequests.first;
+    const steps = ['3 km', '7 km', 'Region'];
+    final step = steps[request.searchStep];
+    final next = request.searchStep < 2
+        ? '  ·  Next: ${steps[request.searchStep + 1]}'
+        : '';
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -45,9 +56,9 @@ class A2Nodonorsfound extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'EARLY SEARCH  /  RH-0248',
-                      style: TextStyle(
+                    Text(
+                      'EARLY SEARCH  /  ${request.id}',
+                      style: const TextStyle(
                         color: _red,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -64,9 +75,9 @@ class A2Nodonorsfound extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'We’re still notifying matching donors near Ayub Teaching Hospital.',
-                      style: TextStyle(color: _muted, fontSize: 14),
+                    Text(
+                      'We’re still notifying matching donors near ${request.hospital.name}.',
+                      style: const TextStyle(color: _muted, fontSize: 14),
                     ),
                     const SizedBox(height: 16),
 
@@ -78,9 +89,9 @@ class A2Nodonorsfound extends StatelessWidget {
                         color: _soft,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with Image.asset('assets/images/searching.png')
-                        child: Icon(Icons.search, color: _red, size: 80),
+                      child: Image.asset(
+                        'assets/images/no donor found.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -94,21 +105,21 @@ class A2Nodonorsfound extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _border),
                       ),
-                      child: const Column(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '3 km search in progress',
-                            style: TextStyle(
+                            '$step search in progress',
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            '6 notified  ·  0 accepted  ·  Next: 7 km',
-                            style: TextStyle(color: _muted, fontSize: 12),
+                            '${request.notified} notified  ·  ${request.donors.length} accepted$next',
+                            style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                       ),

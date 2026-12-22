@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/launch_helper.dart';
 
 class Createrequest extends StatefulWidget {
   const Createrequest({super.key});
@@ -13,15 +17,14 @@ class _CreaterequestState extends State<Createrequest> {
   static const _muted = Color(0xFF774849);
   static const _border = Color(0xFFECA0A0);
 
-  final TextEditingController _patient = TextEditingController(text: 'Sara K.');
-  final TextEditingController _note =
-  TextEditingController(text: 'Contact the blood bank on arrival.');
+  final TextEditingController _patient = TextEditingController();
+  final TextEditingController _note = TextEditingController();
 
-  String _bloodGroup = 'O+';
-  String _units = '2 units';
-  String _hospital = 'Ayub Teaching Hospital';
+  String? _bloodGroup;
+  String _units = '1 unit';
+  Hospital? _hospital;
   String _urgency = 'Urgent';
-  DateTime _neededBy = DateTime.now().copyWith(hour: 18, minute: 0);
+  DateTime _neededBy = DateTime.now().add(const Duration(hours: 6));
   bool _confirmed = false;
 
   @override
@@ -31,23 +34,7 @@ class _CreaterequestState extends State<Createrequest> {
     super.dispose();
   }
 
-  String _fmtNeededBy() {
-    final now = DateTime.now();
-    final isToday = _neededBy.year == now.year &&
-        _neededBy.month == now.month &&
-        _neededBy.day == now.day;
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    final h = _neededBy.hour % 12 == 0 ? 12 : _neededBy.hour % 12;
-    final m = _neededBy.minute.toString().padLeft(2, '0');
-    final ampm = _neededBy.hour >= 12 ? 'PM' : 'AM';
-    final day = isToday
-        ? 'Today'
-        : '${_neededBy.day} ${months[_neededBy.month - 1]}';
-    return '$day, $h:$m $ampm';
-  }
+  String _fmtNeededBy() => '${formatDay(_neededBy)}, ${formatTime(_neededBy)}';
 
   BoxDecoration get _box => BoxDecoration(
     color: Colors.white,
@@ -160,8 +147,12 @@ class _CreaterequestState extends State<Createrequest> {
   }
 
   Future<void> _pickHospital() async {
-    final result = await Navigator.pushNamed(context, '/hospitalselector');
-    if (result is String) setState(() => _hospital = result);
+    final result = await Navigator.pushNamed(
+      context,
+      '/hospitalselector',
+      arguments: _hospital,
+    );
+    if (result is Hospital) setState(() => _hospital = result);
   }
 
   Future<void> _pickNeededBy() async {
@@ -185,14 +176,45 @@ class _CreaterequestState extends State<Createrequest> {
   }
 
   void _submit() {
-    if (!_confirmed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Please confirm the request details are accurate.')),
-      );
+    final patient = _patient.text.trim();
+    final bloodGroup = _bloodGroup;
+    final hospital = _hospital;
+    if (patient.isEmpty) {
+      showMessage(context, 'Enter the patient name.');
       return;
     }
-    Navigator.pushNamed(context, '/requestsubmitted');
+    if (bloodGroup == null) {
+      showMessage(context, 'Select the blood group needed.');
+      return;
+    }
+    if (hospital == null) {
+      showMessage(context, 'Select the hospital.');
+      return;
+    }
+    if (!_neededBy.isAfter(DateTime.now())) {
+      showMessage(context, 'Choose a needed-by time that is still ahead.');
+      return;
+    }
+    if (!_confirmed) {
+      showMessage(context, 'Please confirm the request details are accurate.');
+      return;
+    }
+
+    final request = AppScope.read(context).createRequest(
+      patient: patient,
+      bloodGroup: bloodGroup,
+      units: int.parse(_units.split(' ').first),
+      hospital: hospital,
+      urgency: _urgency,
+      neededBy: _neededBy,
+      note: _note.text.trim(),
+    );
+    // Replaces the form, so going back can't submit it a second time
+    Navigator.pushReplacementNamed(
+      context,
+      '/requestsubmitted',
+      arguments: request,
+    );
   }
 
   @override
@@ -250,7 +272,7 @@ class _CreaterequestState extends State<Createrequest> {
                         Expanded(
                           child: _tapField(
                             'Blood group',
-                            _bloodGroup,
+                            _bloodGroup ?? 'Select',
                                 () => _pickOption(
                               'Select blood group',
                               ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
@@ -281,7 +303,8 @@ class _CreaterequestState extends State<Createrequest> {
                     ),
                     const SizedBox(height: 8),
 
-                    _tapField('Hospital', _hospital, _pickHospital),
+                    _tapField('Hospital', _hospital?.name ?? 'Select hospital',
+                        _pickHospital),
                     const SizedBox(height: 8),
 
                     Row(

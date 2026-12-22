@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
 
 class Permissions extends StatelessWidget {
   const Permissions({super.key});
@@ -45,7 +46,11 @@ class Permissions extends StatelessWidget {
     );
   }
 
-  void _goHome(BuildContext context) {
+  void _goHome(BuildContext context, {required bool allowed}) {
+    final app = AppScope.read(context);
+    app.setLocationAllowed(allowed);
+    app.setRequestAlerts(allowed);
+    app.setDonationAlerts(allowed);
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
@@ -139,7 +144,7 @@ class Permissions extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => _goHome(context),
+                      onPressed: () => _goHome(context, allowed: true),
                       child: const Text(
                         'Allow permissions',
                         style: TextStyle(
@@ -160,7 +165,7 @@ class Permissions extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => _goHome(context),
+                      onPressed: () => _goHome(context, allowed: false),
                       child: const Text(
                         'Not now',
                         style: TextStyle(

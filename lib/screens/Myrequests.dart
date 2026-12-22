@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/widgets/app_bottom_nav.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/widgets/option_sheet.dart';
 
 class Myrequests extends StatefulWidget {
   const Myrequests({super.key});
@@ -17,6 +21,17 @@ class _MyrequestsState extends State<Myrequests> {
 
   static const _tabs = ['Active', 'Completed', 'Closed'];
   int _tab = 0;
+  String _urgency = 'All';
+
+  Future<void> _openFilter() async {
+    final result = await showOptionSheet(
+      context,
+      title: 'Filter by urgency',
+      options: const ['All', 'Critical', 'Urgent', 'Normal'],
+      selected: _urgency,
+    );
+    if (result != null) setState(() => _urgency = result);
+  }
 
   Widget _tabButton(int index) {
     final selected = _tab == index;
@@ -44,9 +59,13 @@ class _MyrequestsState extends State<Myrequests> {
     );
   }
 
-  Widget _requestCard() {
+  Widget _requestCard(BloodRequest request) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, '/requesttracking'),
+      onTap: () => Navigator.pushNamed(
+        context,
+        '/requesttracking',
+        arguments: request,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -63,9 +82,9 @@ class _MyrequestsState extends State<Myrequests> {
                 color: _border,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'O+',
-                style: TextStyle(
+              child: Text(
+                request.bloodGroup,
+                style: const TextStyle(
                   color: _dark,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -73,21 +92,21 @@ class _MyrequestsState extends State<Myrequests> {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ayub Teaching Hospital',
-                    style: TextStyle(
+                    request.hospital.name,
+                    style: const TextStyle(
                       color: _dark,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    'RH-0248  ·  2 units  ·  Active',
-                    style: TextStyle(
+                    '${request.id}  ·  ${formatUnits(request.units)}  ·  ${request.status.label}',
+                    style: const TextStyle(
                       color: _muted,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
@@ -105,6 +124,13 @@ class _MyrequestsState extends State<Myrequests> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final status = RequestStatus.values[_tab];
+    final items = app.myRequests
+        .where((r) =>
+    r.status == status && (_urgency == 'All' || r.urgency == _urgency))
+        .toList();
+
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       bottomNavigationBar: const AppBottomNav(currentIndex: 1),
@@ -130,7 +156,8 @@ class _MyrequestsState extends State<Myrequests> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.filter_list, color: _red),
-                    onPressed: () {},
+                    tooltip: 'Filter',
+                    onPressed: _openFilter,
                   ),
                 ],
               ),
@@ -180,14 +207,25 @@ class _MyrequestsState extends State<Myrequests> {
                     const SizedBox(height: 16),
 
                     // Tab content
-                    if (_tab == 0)
-                      _requestCard()
-                    else
+                    if (_urgency != 'All') ...[
+                      Text(
+                        'Filter: $_urgency',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    for (int i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 16),
+                      _requestCard(items[i]),
+                    ],
+                    if (items.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Center(
                           child: Text(
-                            'No ${_tabs[_tab].toLowerCase()} requests here.',
+                            _urgency == 'All'
+                                ? 'No ${_tabs[_tab].toLowerCase()} requests here.'
+                                : 'No ${_tabs[_tab].toLowerCase()} requests match this filter.',
                             style:
                             const TextStyle(color: _muted, fontSize: 14),
                           ),

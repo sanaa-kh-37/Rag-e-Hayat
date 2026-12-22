@@ -30,10 +30,9 @@ class Welcome extends StatelessWidget {
                         color: const Color(0xFFFFE8E8),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Center(
-                        // Replace with your image:
-                        // Image.asset('assets/images/welcome1.png', height: 152)
-                        child: Icon(Icons.water_drop, color: _red, size: 96),
+                      child: Image.asset(
+                        'assets/images/Welcome illustration.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),

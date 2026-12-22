@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Requestsubmitted extends StatelessWidget {
   const Requestsubmitted({super.key});
@@ -11,6 +14,10 @@ class Requestsubmitted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final request =
+        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
+            app.myRequests.first;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -51,16 +58,16 @@ class Requestsubmitted extends StatelessWidget {
                           color: _soft,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Center(
-                          // Replace with Image.asset('assets/images/submitted.png')
-                          child: Icon(Icons.check_circle, color: _red, size: 96),
+                        child: Image.asset(
+                          'assets/images/Status illustration.png',
+                          fit: BoxFit.contain,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'REQUEST  ·  RH-0248',
+                      Text(
+                        'REQUEST  ·  ${request.id}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: _red,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -77,10 +84,10 @@ class Requestsubmitted extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'We’re notifying matching donors near Ayub Teaching Hospital.',
+                      Text(
+                        'We’re notifying matching donors near ${request.hospital.name}.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 14),
+                        style: const TextStyle(color: _muted, fontSize: 14),
                       ),
                       const SizedBox(height: 16),
 
@@ -93,21 +100,21 @@ class Requestsubmitted extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: _border),
                         ),
-                        child: const Column(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'O+  ·  2 units',
-                              style: TextStyle(
+                              '${request.bloodGroup}  ·  ${formatUnits(request.units)}',
+                              style: const TextStyle(
                                 color: _dark,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
-                              'Sara K.  ·  Today by 6:00 PM',
-                              style: TextStyle(color: _muted, fontSize: 12),
+                              '${request.patient}  ·  ${formatNeededBy(request.neededBy)}',
+                              style: const TextStyle(color: _muted, fontSize: 12),
                             ),
                           ],
                         ),
@@ -133,7 +140,8 @@ class Requestsubmitted extends StatelessWidget {
                           ),
                         ),
                         onPressed: () => Navigator.pushReplacementNamed(
-                            context, '/requesttracking'),
+                            context, '/requesttracking',
+                            arguments: request),
                         child: const Text(
                           'Track request',
                           style: TextStyle(

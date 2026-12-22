@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/widgets/app_bottom_nav.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/data/models.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/widgets/option_sheet.dart';
 
 class Nearbyrequests extends StatefulWidget {
   const Nearbyrequests({super.key});
@@ -15,28 +19,48 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
   static const _border = Color(0xFFECA0A0);
   static const _soft = Color(0xFFFFE8E8);
 
-  static const _filters = ['All', 'B+', 'Urgent'];
+  static const _distances = {
+    'Any distance': double.infinity,
+    'Within 3 km': 3.0,
+    'Within 4 km': 4.0,
+    'Within 7 km': 7.0,
+  };
+
   int _filter = 0;
+  String _distance = 'Any distance';
 
-  // (blood group, hospital, details, isUrgent)
-  static const _requests = [
-    ('B+', 'Ayub Teaching Hospital', '2 units  ·  2.4 km  ·  Urgent', true),
-    ('O+', 'District Headquarters Hospital', '1 unit  ·  3.7 km  ·  Today', false),
-    ('A−', 'Combined Military Hospital', '2 units  ·  4.1 km  ·  Tomorrow', false),
-  ];
+  /// All, the user's own blood group, or urgent only.
+  List<String> _filters(AppState app) =>
+      ['All', app.profile.bloodGroup, 'Urgent'];
 
-  List<(String, String, String, bool)> get _visible {
-    switch (_filter) {
-      case 1:
-        return _requests.where((r) => r.$1 == 'B+').toList();
-      case 2:
-        return _requests.where((r) => r.$4).toList();
-      default:
-        return _requests.toList();
-    }
+  List<BloodRequest> _visible(AppState app) {
+    final maxKm = _distances[_distance]!;
+    return app.nearbyRequests.where((r) {
+      if (r.hospital.distanceKm > maxKm) return false;
+      if (_filter == 1) return r.bloodGroup == app.profile.bloodGroup;
+      if (_filter == 2) return r.isUrgent;
+      return true;
+    }).toList();
   }
 
-  Widget _chip(int index) {
+  Future<void> _openFilter() async {
+    final result = await showOptionSheet(
+      context,
+      title: 'Filter by distance',
+      options: _distances.keys.toList(),
+      selected: _distance,
+    );
+    if (result != null) setState(() => _distance = result);
+  }
+
+  String _details(BloodRequest r) {
+    final when = r.isUrgent ? r.urgency : formatDay(r.neededBy);
+    final accepted =
+    r.reply == DonorReply.accepted ? '  ·  You accepted' : '';
+    return '${formatUnits(r.units)}  ·  ${r.hospital.distanceKm} km  ·  $when$accepted';
+  }
+
+  Widget _chip(int index, String label) {
     final selected = _filter == index;
     return Expanded(
       child: GestureDetector(
@@ -50,7 +74,7 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
             border: selected ? null : Border.all(color: _border),
           ),
           child: Text(
-            _filters[index],
+            label,
             style: TextStyle(
               color: selected ? Colors.white : _red,
               fontSize: 14,
@@ -62,9 +86,13 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
     );
   }
 
-  Widget _requestCard(String group, String hospital, String details) {
+  Widget _requestCard(BloodRequest request) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, '/requestdetails'),
+      onTap: () => Navigator.pushNamed(
+        context,
+        '/requestdetails',
+        arguments: request,
+      ),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -82,7 +110,7 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                group,
+                request.bloodGroup,
                 style: const TextStyle(
                   color: _dark,
                   fontSize: 16,
@@ -96,7 +124,7 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    hospital,
+                    request.hospital.name,
                     style: const TextStyle(
                       color: _dark,
                       fontSize: 14,
@@ -104,7 +132,7 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
                     ),
                   ),
                   Text(
-                    details,
+                    _details(request),
                     style: const TextStyle(
                       color: _muted,
                       fontSize: 11,
@@ -123,7 +151,9 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _visible;
+    final app = AppScope.of(context);
+    final items = _visible(app);
+    final filters = _filters(app);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
@@ -150,7 +180,8 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.filter_list, color: _red),
-                    onPressed: () {},
+                    tooltip: 'Filter',
+                    onPressed: _openFilter,
                   ),
                 ],
               ),
@@ -190,18 +221,26 @@ class _NearbyrequestsState extends State<Nearbyrequests> {
                     // Filter chips
                     Row(
                       children: [
-                        _chip(0),
+                        _chip(0, filters[0]),
                         const SizedBox(width: 8),
-                        _chip(1),
+                        _chip(1, filters[1]),
                         const SizedBox(width: 8),
-                        _chip(2),
+                        _chip(2, filters[2]),
                       ],
                     ),
                     const SizedBox(height: 16),
 
+                    if (_distance != 'Any distance') ...[
+                      Text(
+                        'Filter: $_distance',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
                     // Request cards
                     for (final r in items) ...[
-                      _requestCard(r.$1, r.$2, r.$3),
+                      _requestCard(r),
                       const SizedBox(height: 16),
                     ],
                     if (items.isEmpty)

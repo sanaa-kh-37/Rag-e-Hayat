@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/format.dart';
 
 class Cooldown extends StatelessWidget {
   const Cooldown({super.key});
@@ -48,6 +50,9 @@ class Cooldown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    const total = AppState.cooldownDays;
+    final days = app.daysSinceDonation > total ? total : app.daysSinceDonation;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -123,11 +128,11 @@ class Cooldown extends StatelessWidget {
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
-                                const SizedBox(
+                                SizedBox(
                                   width: 144,
                                   height: 144,
                                   child: CircularProgressIndicator(
-                                    value: 1.0,
+                                    value: days / total,
                                     strokeWidth: 10,
                                     color: _red,
                                     backgroundColor: _border,
@@ -135,18 +140,18 @@ class Cooldown extends StatelessWidget {
                                 ),
                                 Column(
                                   mainAxisSize: MainAxisSize.min,
-                                  children: const [
+                                  children: [
                                     Text(
-                                      '90 / 90',
+                                      '$days / $total',
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         color: _dark,
                                         fontSize: 26,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    Text(
-                                      'SAMPLE INTERVAL',
+                                    const Text(
+                                      'DAYS',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: _muted,
@@ -160,10 +165,12 @@ class Cooldown extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Estimated interval complete',
+                          Text(
+                            app.inCooldown
+                                ? 'Estimated next date: ${formatDate(app.nextEligibleDate)}'
+                                : 'Estimated interval complete',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: _dark,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -211,7 +218,8 @@ class Cooldown extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                      context, '/nearbyrequests', (r) => false),
                   child: const Text(
                     'Back to nearby requests',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
