@@ -1,5 +1,5 @@
 # ragehayat
-
+Act as a bridge between donor and requester of blood
 A new Flutter project.
 
 ## Getting Started
