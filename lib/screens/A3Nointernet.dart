@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class A3Nointernet extends StatelessWidget {
   const A3Nointernet({super.key});
@@ -9,8 +11,16 @@ class A3Nointernet extends StatelessWidget {
   static const _border = Color(0xFFECA0A0);
   static const _soft = Color(0xFFFFE8E8);
 
+  Future<void> _tryAgain(BuildContext context) async {
+    final app = AppScope.read(context);
+    final done = await runTask(context, app.load);
+    if (!done || !context.mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, startRoute(app), (r) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final loaded = AppScope.of(context).loaded;
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -24,7 +34,7 @@ class A3Nointernet extends StatelessWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: _dark),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.maybePop(context),
                   ),
                   const SizedBox(width: 4),
                   const Text(
@@ -102,12 +112,7 @@ class A3Nointernet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Checking connection...')),
-                        );
-                      },
+                      onPressed: () => _tryAgain(context),
                       child: const Text(
                         'Try again',
                         style: TextStyle(
@@ -128,11 +133,13 @@ class A3Nointernet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                          context, '/home', (r) => false),
-                      child: const Text(
-                        'Back to home',
-                        style: TextStyle(
+                      onPressed: () => loaded
+                          ? Navigator.pushNamedAndRemoveUntil(
+                          context, '/home', (r) => false)
+                          : logOut(context),
+                      child: Text(
+                        loaded ? 'Back to home' : 'Log in again',
+                        style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                     ),

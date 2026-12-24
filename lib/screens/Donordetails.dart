@@ -127,7 +127,7 @@ class Donordetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'YOUR REQUEST  ·  ${request.id}',
+          'YOUR REQUEST  ·  ${request.code}',
           style: const TextStyle(
             color: _red,
             fontSize: 11,

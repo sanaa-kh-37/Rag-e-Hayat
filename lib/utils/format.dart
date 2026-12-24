@@ -44,3 +44,10 @@ String formatPhone(String digits) {
   return '+92 ${digits.substring(0, 3)} ${digits.substring(3, 6)} '
       '${digits.substring(6)}';
 }
+
+/// "Hina Ahmed" becomes "Hina A." so full names stay private.
+String shortName(String name) {
+  final parts = name.trim().split(RegExp(r'\s+'));
+  if (parts.length < 2) return parts.first;
+  return '${parts.first} ${parts.last.substring(0, 1).toUpperCase()}.';
+}

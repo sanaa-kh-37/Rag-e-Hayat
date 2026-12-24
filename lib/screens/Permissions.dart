@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/data/app_state.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Permissions extends StatelessWidget {
   const Permissions({super.key});
@@ -46,11 +47,11 @@ class Permissions extends StatelessWidget {
     );
   }
 
-  void _goHome(BuildContext context, {required bool allowed}) {
+  Future<void> _goHome(BuildContext context, {required bool allowed}) async {
     final app = AppScope.read(context);
-    app.setLocationAllowed(allowed);
-    app.setRequestAlerts(allowed);
-    app.setDonationAlerts(allowed);
+    final saved =
+    await runTask(context, () => app.setPermissions(allowed: allowed));
+    if (!saved || !context.mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 

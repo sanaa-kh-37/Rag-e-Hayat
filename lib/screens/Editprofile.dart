@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
 import 'package:ragehayat/utils/launch_helper.dart';
+import 'package:ragehayat/utils/run_task.dart';
+import 'package:ragehayat/utils/validators.dart';
+import 'package:ragehayat/widgets/option_sheet.dart';
 
 class Editprofile extends StatefulWidget {
   const Editprofile({super.key});
@@ -19,12 +23,13 @@ class _EditprofileState extends State<Editprofile> {
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _area = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
   bool _loaded = false;
 
-  String _gender = 'Woman';
-  String _bloodGroup = 'B+';
-  DateTime _dob = DateTime(1998, 5, 14);
-  DateTime _lastDonation = DateTime(2026, 9, 12);
+  String _gender = '';
+  String _bloodGroup = '';
+  DateTime? _dob;
+  DateTime? _lastDonation; // null if they have never donated
 
   @override
   void didChangeDependencies() {
@@ -35,35 +40,75 @@ class _EditprofileState extends State<Editprofile> {
     final profile = AppScope.read(context).profile;
     _name.text = profile.name;
     _area.text = profile.area;
+    _phone.text = profile.phone;
     _gender = profile.gender;
     _bloodGroup = profile.bloodGroup;
     _dob = profile.dateOfBirth;
     _lastDonation = profile.lastDonation;
   }
 
-  /// Saves the form. Returns false if a required field is empty.
-  bool _saveProfile() {
-    final name = _name.text.trim();
-    final area = _area.text.trim();
-    if (name.isEmpty || area.isEmpty) {
-      showMessage(context, 'Enter your full name and area.');
+  /// The first problem in the form, or null if everything is filled in.
+  String? _findProblem() {
+    if (_name.text.trim().isEmpty) return 'Enter your full name.';
+    if (!isValidMobile(_phone.text)) {
+      return 'Enter a 10-digit mobile number starting with 3.';
+    }
+    if (_gender.isEmpty) return 'Select your gender.';
+    if (_dob == null) return 'Select your date of birth.';
+    if (_bloodGroup.isEmpty) return 'Select your blood group.';
+    if (_area.text.trim().isEmpty) return 'Enter your area.';
+    return null;
+  }
+
+  /// Saves the form to Firestore. Returns false if it couldn't be saved.
+  Future<bool> _saveProfile() async {
+    final problem = _findProblem();
+    if (problem != null) {
+      showMessage(context, problem);
       return false;
     }
-    AppScope.read(context).saveProfile(UserProfile(
-      name: name,
-      area: area,
-      gender: _gender,
-      bloodGroup: _bloodGroup,
-      dateOfBirth: _dob,
-      lastDonation: _lastDonation,
-    ));
-    return true;
+    final app = AppScope.read(context);
+    return runTask(
+      context,
+          () => app.saveProfile(UserProfile(
+        name: _name.text.trim(),
+        phone: _phone.text,
+        area: _area.text.trim(),
+        gender: _gender,
+        bloodGroup: _bloodGroup,
+        dateOfBirth: _dob,
+        lastDonation: _lastDonation,
+      )),
+    );
+  }
+
+  Future<void> _pickLastDonation() async {
+    const never = 'I have never donated';
+    const choose = 'Choose a date';
+    final choice = await showOptionSheet(
+      context,
+      title: 'Last donation',
+      options: const [never, choose],
+      selected: _lastDonation == null ? never : choose,
+    );
+    if (choice == null || !mounted) return;
+    if (choice == never) {
+      setState(() => _lastDonation = null);
+      return;
+    }
+    await _pickDate(
+      _lastDonation ?? DateTime.now(),
+      DateTime(2000),
+      DateTime.now(),
+          (d) => setState(() => _lastDonation = d),
+    );
   }
 
   @override
   void dispose() {
     _name.dispose();
     _area.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -82,7 +127,8 @@ class _EditprofileState extends State<Editprofile> {
     ),
   );
 
-  Widget _textField(String label, TextEditingController controller) {
+  Widget _textField(String label, TextEditingController controller,
+      {bool isPhone = false}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -93,15 +139,25 @@ class _EditprofileState extends State<Editprofile> {
           _label(label),
           TextField(
             controller: controller,
+            keyboardType: isPhone ? TextInputType.phone : null,
+            inputFormatters: isPhone
+                ? [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ]
+                : null,
             style: const TextStyle(
               color: _dark,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              prefixText: isPhone ? '+92  ' : null,
+              hintText: isPhone ? '300 000 0000' : null,
+              hintStyle: const TextStyle(color: _border),
               isDense: true,
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 6),
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
             ),
           ),
         ],
@@ -198,18 +254,15 @@ class _EditprofileState extends State<Editprofile> {
     if (picked != null) onPicked(picked);
   }
 
-  void _save() {
-    if (!_saveProfile()) return;
+  Future<void> _save() async {
+    final saved = await _saveProfile();
+    if (!saved || !mounted) return;
     showMessage(context, 'Profile saved');
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    // Keep the initial dates inside the picker range
-    final lastDonationMax = _lastDonation.isAfter(now) ? _lastDonation : now;
-
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -272,13 +325,16 @@ class _EditprofileState extends State<Editprofile> {
                     _textField('Full name', _name),
                     const SizedBox(height: 8),
 
+                    _textField('Mobile number', _phone, isPhone: true),
+                    const SizedBox(height: 8),
+
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: _tapField(
                             'Gender',
-                            _gender,
+                            _gender.isEmpty ? 'Select' : _gender,
                                 () => _pickOption(
                               'Select gender',
                               ['Woman', 'Man', 'Other'],
@@ -290,11 +346,11 @@ class _EditprofileState extends State<Editprofile> {
                         Expanded(
                           child: _tapField(
                             'Date of birth',
-                            formatDate(_dob),
+                            _dob == null ? 'Select' : formatDate(_dob!),
                                 () => _pickDate(
-                              _dob,
+                              _dob ?? DateTime(2000),
                               DateTime(1940),
-                              now,
+                              DateTime.now(),
                                   (d) => setState(() => _dob = d),
                             ),
                           ),
@@ -305,7 +361,7 @@ class _EditprofileState extends State<Editprofile> {
 
                     _tapField(
                       'Blood group',
-                      _bloodGroup,
+                      _bloodGroup.isEmpty ? 'Select' : _bloodGroup,
                           () => _pickOption(
                         'Select blood group',
                         ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
@@ -319,13 +375,10 @@ class _EditprofileState extends State<Editprofile> {
 
                     _tapField(
                       'Last donation',
-                      formatDate(_lastDonation),
-                          () => _pickDate(
-                        _lastDonation,
-                        DateTime(2000),
-                        lastDonationMax,
-                            (d) => setState(() => _lastDonation = d),
-                      ),
+                      _lastDonation == null
+                          ? 'Never donated'
+                          : formatDate(_lastDonation!),
+                      _pickLastDonation,
                     ),
                   ],
                 ),

@@ -15,9 +15,8 @@ class Incomingalert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.defaultNearbyRequest;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -114,7 +113,7 @@ class Incomingalert extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '${formatNeededBy(request.neededBy)}  ·  ${request.id}',
+                            '${formatNeededBy(request.neededBy)}  ·  ${request.code}',
                             style: const TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],

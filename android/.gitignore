@@ -12,3 +12,12 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Secrets
+.env
+*firebase-adminsdk*.json
+# Old Node.js backend
+backend/node_modules/
+backend/*.db*
+
+# Firebase tools
+.firebase/

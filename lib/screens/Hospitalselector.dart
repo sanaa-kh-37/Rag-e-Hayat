@@ -18,7 +18,8 @@ class _HospitalselectorState extends State<Hospitalselector> {
 
   final TextEditingController _search = TextEditingController();
 
-  Hospital _selected = hospitals.first;
+  List<Hospital> _hospitals = const [];
+  Hospital? _selected;
   bool _loaded = false;
 
   @override
@@ -27,8 +28,9 @@ class _HospitalselectorState extends State<Hospitalselector> {
     // Start from the hospital already chosen in the form
     if (_loaded) return;
     _loaded = true;
+    _hospitals = AppScope.read(context).hospitals;
     final current = ModalRoute.of(context)?.settings.arguments as Hospital?;
-    if (current != null) _selected = current;
+    _selected = current ?? (_hospitals.isEmpty ? null : _hospitals.first);
   }
 
   @override
@@ -40,7 +42,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
   @override
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
-    final visible = hospitals
+    final visible = _hospitals
         .where((h) => h.name.toLowerCase().contains(query))
         .toList();
 
@@ -176,9 +178,11 @@ class _HospitalselectorState extends State<Hospitalselector> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(context, _selected),
+                  onPressed: _selected == null
+                      ? null
+                      : () => Navigator.pop(context, _selected),
                   child: Text(
-                    'Use ${_selected.name}',
+                    'Use ${_selected?.name ?? 'hospital'}',
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600),
                   ),
@@ -192,7 +196,7 @@ class _HospitalselectorState extends State<Hospitalselector> {
   }
 
   Widget _hospitalRow(Hospital hospital) {
-    final bool isSelected = _selected == hospital;
+    final bool isSelected = _selected?.id == hospital.id;
     return GestureDetector(
       onTap: () => setState(() => _selected = hospital),
       child: Container(

@@ -14,9 +14,8 @@ class A2Nodonorsfound extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.myRequests.first;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     const steps = ['3 km', '7 km', 'Region'];
     final step = steps[request.searchStep];
     final next = request.searchStep < 2
@@ -57,7 +56,7 @@ class A2Nodonorsfound extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'EARLY SEARCH  /  ${request.id}',
+                      'EARLY SEARCH  /  ${request.code}',
                       style: const TextStyle(
                         color: _red,
                         fontSize: 11,

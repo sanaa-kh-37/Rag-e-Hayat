@@ -153,6 +153,11 @@ class Donationhistory extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
 
+                    if (donations.isEmpty)
+                      const Text(
+                        'You haven’t recorded a donation yet.',
+                        style: TextStyle(color: _muted, fontSize: 14),
+                      ),
                     for (final d in donations) ...[
                       _row(context, d),
                       const SizedBox(height: 16),

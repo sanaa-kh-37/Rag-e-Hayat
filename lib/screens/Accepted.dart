@@ -3,6 +3,7 @@ import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
 import 'package:ragehayat/utils/launch_helper.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Accepted extends StatelessWidget {
   const Accepted({super.key});
@@ -18,9 +19,8 @@ class Accepted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.defaultNearbyRequest;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -69,7 +69,7 @@ class Accepted extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'DONOR RESPONSE  ·  ${request.id}',
+                      'DONOR RESPONSE  ·  ${request.code}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: _red,
@@ -220,8 +220,12 @@ class Accepted extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () {
-                    final donation = app.completeDonation(request);
+                  onPressed: () async {
+                    Donation? donation;
+                    final done = await runTask(context, () async {
+                      donation = await app.completeDonation(request);
+                    });
+                    if (!done || !context.mounted) return;
                     Navigator.pushReplacementNamed(
                       context,
                       '/donationcomplete',

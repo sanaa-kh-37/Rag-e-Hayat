@@ -105,7 +105,7 @@ class _MyrequestsState extends State<Myrequests> {
                     ),
                   ),
                   Text(
-                    '${request.id}  ·  ${formatUnits(request.units)}  ·  ${request.status.label}',
+                    '${request.code}  ·  ${formatUnits(request.units)}  ·  ${request.status.label}',
                     style: const TextStyle(
                       color: _muted,
                       fontSize: 11,

@@ -15,9 +15,8 @@ class Requestsubmitted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.myRequests.first;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -65,7 +64,7 @@ class Requestsubmitted extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'REQUEST  ·  ${request.id}',
+                        'REQUEST  ·  ${request.code}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: _red,

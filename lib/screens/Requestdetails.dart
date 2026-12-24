@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Requestdetails extends StatelessWidget {
   const Requestdetails({super.key});
@@ -42,16 +43,38 @@ class Requestdetails extends StatelessWidget {
     );
   }
 
-  void _decline(BuildContext context, AppState app, BloodRequest request) {
-    app.reply(request, DonorReply.declined);
-    ScaffoldMessenger.of(context)
+  Future<void> _accept(
+      BuildContext context, AppState app, BloodRequest request) async {
+    if (request.reply != DonorReply.accepted) {
+      final done = await runTask(
+          context, () => app.reply(request, DonorReply.accepted));
+      if (!done || !context.mounted) return;
+    }
+    Navigator.pushNamed(context, '/accepted', arguments: request);
+  }
+
+  Future<void> _decline(
+      BuildContext context, AppState app, BloodRequest request) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final done = await runTask(
+        context, () => app.reply(request, DonorReply.declined));
+    if (!done || !context.mounted) return;
+
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: const Text('Request declined.'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => app.reply(request, DonorReply.none),
+            onPressed: () async {
+              try {
+                await app.reply(request, DonorReply.none);
+              } catch (error) {
+                messenger.showSnackBar(
+                    SnackBar(content: Text(errorMessage(error))));
+              }
+            },
           ),
         ),
       );
@@ -61,9 +84,8 @@ class Requestdetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.defaultNearbyRequest;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     final reply = request.reply;
     final blockReason = reply == DonorReply.none
         ? app.acceptBlockReason(request)
@@ -151,7 +173,7 @@ class Requestdetails extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '${request.urgency.toUpperCase()}  /  ${request.id}',
+                      '${request.urgency.toUpperCase()}  /  ${request.code}',
                       style: const TextStyle(
                         color: _red,
                         fontSize: 11,
@@ -285,13 +307,7 @@ class Requestdetails extends StatelessWidget {
                         // Disabled when the donor can't help with this request
                         onPressed: blockReason != null
                             ? null
-                            : () {
-                          if (reply != DonorReply.accepted) {
-                            app.reply(request, DonorReply.accepted);
-                          }
-                          Navigator.pushNamed(context, '/accepted',
-                              arguments: request);
-                        },
+                            : () => _accept(context, app, request),
                         child: Text(
                           reply == DonorReply.accepted
                               ? 'View your response'

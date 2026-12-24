@@ -126,7 +126,7 @@ class _LanguageState extends State<Language> {
                     ),
                   ),
                   onPressed: () {
-                    AppScope.read(context).setLanguage(_selected);
+                    AppScope.read(context).chooseLanguage(_selected);
                     Navigator.pushNamed(context, '/welcome');
                   },
                   child: const Text(

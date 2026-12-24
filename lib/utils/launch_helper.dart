@@ -51,7 +51,7 @@ Future<void> shareOnWhatsApp(BuildContext context, BloodRequest request) {
       '${formatUnits(request.units)} at ${request.hospital.name}, Abbottabad.\n'
       'Needed by ${formatDate(request.neededBy)}, '
       '${formatTime(request.neededBy)}.\n'
-      'Urgency: ${request.urgency}. Request ID: ${request.id}.\n'
+      'Urgency: ${request.urgency}. Request ID: ${request.code}.\n'
       'Shared from Rag-e-Hayat.';
   return _open(
     context,

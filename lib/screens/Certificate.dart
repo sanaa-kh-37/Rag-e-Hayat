@@ -17,7 +17,7 @@ class Certificate extends StatelessWidget {
     final app = AppScope.of(context);
     final donation =
         ModalRoute.of(context)?.settings.arguments as Donation? ??
-            app.donations.first;
+            (app.donations.isEmpty ? null : app.donations.first);
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F9),
       body: SafeArea(
@@ -49,7 +49,12 @@ class Certificate extends StatelessWidget {
               child: SingleChildScrollView(
                 padding:
                 const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Container(
+                child: donation == null
+                    ? const Text(
+                  'Your certificate will appear here after your first donation.',
+                  style: TextStyle(color: _muted, fontSize: 14),
+                )
+                    : Container(
                   width: double.infinity,
                   padding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 24),

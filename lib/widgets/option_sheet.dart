@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 /// Bottom sheet with a list of choices. Returns the choice, or null if closed.
 Future<String?> showOptionSheet(
-  BuildContext context, {
-  required String title,
-  required List<String> options,
-  required String selected,
-}) {
+    BuildContext context, {
+      required String title,
+      required List<String> options,
+      required String selected,
+    }) {
   const red = Color(0xFFBB2B29);
   const dark = Color(0xFF530404);
 

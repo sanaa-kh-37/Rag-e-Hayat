@@ -4,6 +4,7 @@ import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
 import 'package:ragehayat/utils/launch_helper.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Requesttracking extends StatelessWidget {
   const Requesttracking({super.key});
@@ -91,21 +92,48 @@ class Requesttracking extends StatelessWidget {
     );
     if (action == null || !context.mounted) return;
     if (action == 'extend') {
-      app.extendRequest(request);
-      showMessage(
-          context, 'Extended. ${formatNeededBy(request.neededBy)}.');
+      final done = await runTask(context, () => app.extendRequest(request));
+      if (!done || !context.mounted) return;
+      showMessage(context,
+          'Extended. ${formatNeededBy(app.latest(request).neededBy)}.');
     } else {
-      app.closeRequest(request);
+      final done = await runTask(context, () => app.closeRequest(request));
+      if (!done || !context.mounted) return;
       showMessage(context, 'Request closed. Donors are no longer notified.');
     }
+  }
+
+  Future<void> _delete(BuildContext context, BloodRequest request) async {
+    final app = AppScope.read(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this request?'),
+        content: const Text('It will be removed from My requests for good.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final done = await runTask(context, () => app.deleteRequest(request));
+    if (!done || !context.mounted) return;
+    showMessage(context, 'Request deleted.');
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final request =
-        ModalRoute.of(context)?.settings.arguments as BloodRequest? ??
-            app.myRequests.first;
+    final request = app.latest(
+        ModalRoute.of(context)!.settings.arguments as BloodRequest);
     final step = request.searchStep;
     final active = request.isActive;
     final badge = !active
@@ -157,7 +185,7 @@ class Requesttracking extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '${request.id}  /  ${request.bloodGroup} BLOOD',
+                            '${request.code}  /  ${request.bloodGroup} BLOOD',
                             style: const TextStyle(
                               color: _red,
                               fontSize: 11,
@@ -416,6 +444,30 @@ class Requesttracking extends StatelessWidget {
                 ),
               ),
             ),
+            if (!active)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: _red,
+                      side: const BorderSide(color: _border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => _delete(context, request),
+                    child: const Text(
+                      'Delete request',
+                      style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
             if (active)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),

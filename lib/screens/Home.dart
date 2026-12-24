@@ -3,6 +3,7 @@ import 'package:ragehayat/widgets/app_bottom_nav.dart';
 import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -126,7 +127,8 @@ class Home extends StatelessWidget {
                             activeTrackColor: _red,
                             inactiveThumbColor: Colors.white,
                             inactiveTrackColor: _border,
-                            onChanged: app.setAvailable,
+                            onChanged: (v) =>
+                                runTask(context, () => app.setAvailable(v)),
                           ),
                         ],
                       ),

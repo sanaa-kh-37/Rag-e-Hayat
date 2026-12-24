@@ -1,65 +1,75 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
-import 'package:ragehayat/main.dart';
+import 'package:ragehayat/utils/format.dart';
+import 'package:ragehayat/utils/validators.dart';
+
+/// A request document as it is saved in Firestore.
+Map<String, dynamic> _document({Duration neededIn = const Duration(hours: 5)}) {
+  final now = DateTime.now();
+  return {
+    'requesterId': 'ali',
+    'code': 'RH-7KQ2M',
+    'patient': 'Sara K.',
+    'bloodGroup': 'B+',
+    'units': 2,
+    'hospitalId': 1,
+    'urgency': 'Urgent',
+    'neededBy': Timestamp.fromDate(now.add(neededIn)),
+    'createdAt': Timestamp.fromDate(now.subtract(const Duration(minutes: 11))),
+    'note': '',
+    'verified': false,
+    'status': 'active',
+    'donatedCount': 0,
+    'seenBy': ['hina'],
+    'donors': {
+      'hina': {'name': 'Hina A.', 'bloodGroup': 'B+', 'status': 'accepted'},
+    },
+  };
+}
 
 void main() {
-  testWidgets('Splash screen opens the language screen', (tester) async {
-    await tester.pumpWidget(const MyApp());
-    expect(find.text('Rag-e-Hayat'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose your language'), findsOneWidget);
+  test('Reads a request from Firestore', () {
+    final request = BloodRequest.fromJson('abc', _document(), uid: 'hina');
+    expect(request.hospital.name, 'Ayub Teaching Hospital');
+    expect(request.reply, DonorReply.accepted);
+    expect(request.donors.single.name, 'Hina A.');
+    expect(request.notified, 1);
+    expect(request.searchStep, 1);
   });
 
-  test('A new request is saved with the details entered', () {
-    final app = AppState();
-    final request = app.createRequest(
-      patient: 'Ali R.',
-      bloodGroup: 'A+',
-      units: 3,
-      hospital: hospitals[1],
-      urgency: 'Critical',
-      neededBy: DateTime.now().add(const Duration(hours: 4)),
-      note: '',
-    );
+  test('Shows declined and expired requests correctly', () {
+    final declined = BloodRequest.fromJson('abc', _document(),
+        uid: 'omar', declined: {'abc'});
+    expect(declined.reply, DonorReply.declined);
 
-    expect(app.myRequests.first, same(request));
-    expect(request.id, 'RH-0249');
-    expect(request.patient, 'Ali R.');
-    expect(request.units, 3);
-  });
-
-  test('Extending adds two hours and closing stops the request', () {
-    final app = AppState();
-    final request = app.myRequests.first;
-    final before = request.neededBy;
-
-    app.extendRequest(request);
-    expect(request.neededBy.difference(before), const Duration(hours: 2));
-
-    app.closeRequest(request);
-    expect(request.status, RequestStatus.closed);
-  });
-
-  test('Donating updates the history and starts the cooldown', () {
-    final app = AppState();
-    final request = app.nearbyRequests.first;
-    final count = app.donations.length;
-
-    app.completeDonation(request);
-
-    expect(app.donations.length, count + 1);
-    expect(app.inCooldown, isTrue);
-    expect(app.nearbyRequests.contains(request), isFalse);
+    final expired = BloodRequest.fromJson(
+        'abc', _document(neededIn: const Duration(hours: -1)),
+        uid: 'omar');
+    expect(expired.status, RequestStatus.closed);
   });
 
   test('A B+ donor can only help B+ and AB+ patients', () {
-    final app = AppState();
+    final app = AppState()..profile = const UserProfile(bloodGroup: 'B+');
     expect(app.canDonateTo('B+'), isTrue);
     expect(app.canDonateTo('AB+'), isTrue);
     expect(app.canDonateTo('O+'), isFalse);
     expect(app.canDonateTo('A-'), isFalse);
+  });
+
+  test('A donation starts the cooldown', () {
+    final app = AppState();
+    expect(app.inCooldown, isFalse);
+    app.profile = UserProfile(lastDonation: DateTime.now());
+    expect(app.inCooldown, isTrue);
+  });
+
+  test('Checks form details and shortens names', () {
+    expect(validateEmail('ayesha@example.com'), isNull);
+    expect(validateEmail('ayesha@'), isNotNull);
+    expect(isValidMobile('3001234567'), isTrue);
+    expect(isValidMobile('03001234567'), isFalse);
+    expect(shortName('Hina Ahmed'), 'Hina A.');
   });
 }

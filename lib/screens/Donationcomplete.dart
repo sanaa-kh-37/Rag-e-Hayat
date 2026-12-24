@@ -15,9 +15,7 @@ class Donationcomplete extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final donation =
-        ModalRoute.of(context)?.settings.arguments as Donation? ??
-            app.donations.first;
+    final donation = ModalRoute.of(context)!.settings.arguments as Donation;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {

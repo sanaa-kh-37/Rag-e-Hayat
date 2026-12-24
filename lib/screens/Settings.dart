@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/widgets/option_sheet.dart';
+import 'package:ragehayat/data/auth_service.dart';
+import 'package:ragehayat/utils/run_task.dart';
+import 'package:ragehayat/widgets/password_dialog.dart';
 
 class Settings extends StatelessWidget {
   const Settings({super.key});
@@ -70,7 +73,26 @@ class Settings extends StatelessWidget {
       options: const ['English', 'Urdu', 'Roman Urdu'],
       selected: app.language,
     );
-    if (result != null) app.setLanguage(result);
+    if (result == null || !context.mounted) return;
+    await runTask(context, () => app.setLanguage(result));
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final app = AppScope.read(context);
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => const PasswordDialog(),
+    );
+    if (password == null || !context.mounted) return;
+
+    final done = await runTask(context, () async {
+      await AuthService.confirmPassword(password);
+      await app.deleteAccount();
+      await AuthService.deleteLogin();
+    });
+    if (!done || !context.mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/language', (r) => false);
+    app.clear();
   }
 
   void _openAlertPreferences(BuildContext context) {
@@ -102,7 +124,8 @@ class Settings extends StatelessWidget {
                   title: 'Request alerts',
                   subtitle: 'Matching requests and updates on yours',
                   value: app.requestAlerts,
-                  onChanged: app.setRequestAlerts,
+                  onChanged: (v) =>
+                      runTask(sheetContext, () => app.setRequestAlerts(v)),
                 ),
                 const SizedBox(height: 16),
                 _switchRow(
@@ -110,7 +133,8 @@ class Settings extends StatelessWidget {
                   title: 'Donation alerts',
                   subtitle: 'Cooldown and badge updates',
                   value: app.donationAlerts,
-                  onChanged: app.setDonationAlerts,
+                  onChanged: (v) =>
+                      runTask(sheetContext, () => app.setDonationAlerts(v)),
                 ),
               ],
             ),
@@ -226,7 +250,8 @@ class Settings extends StatelessWidget {
                           ? 'Matching alerts are on'
                           : 'Matching alerts are off',
                       value: app.available,
-                      onChanged: app.setAvailable,
+                      onChanged: (v) =>
+                          runTask(context, () => app.setAvailable(v)),
                     ),
                     const SizedBox(height: 16),
 
@@ -237,7 +262,8 @@ class Settings extends StatelessWidget {
                           ? 'Approximate location allowed'
                           : 'Location is off',
                       value: app.locationAllowed,
-                      onChanged: app.setLocationAllowed,
+                      onChanged: (v) =>
+                          runTask(context, () => app.setLocationAllowed(v)),
                     ),
                     const SizedBox(height: 16),
 
@@ -254,6 +280,22 @@ class Settings extends StatelessWidget {
                       title: 'Offline preview',
                       subtitle: 'See the prototype’s connection state',
                       onTap: () => Navigator.pushNamed(context, '/nointernet'),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _row(
+                      icon: Icons.logout,
+                      title: 'Log out',
+                      subtitle: AuthService.email ?? '',
+                      onTap: () => logOut(context),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _row(
+                      icon: Icons.delete_outline,
+                      title: 'Delete account',
+                      subtitle: 'Removes your profile, requests and donations',
+                      onTap: () => _deleteAccount(context),
                     ),
                   ],
                 ),

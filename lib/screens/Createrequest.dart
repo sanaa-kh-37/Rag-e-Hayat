@@ -3,6 +3,7 @@ import 'package:ragehayat/data/app_state.dart';
 import 'package:ragehayat/data/models.dart';
 import 'package:ragehayat/utils/format.dart';
 import 'package:ragehayat/utils/launch_helper.dart';
+import 'package:ragehayat/utils/run_task.dart';
 
 class Createrequest extends StatefulWidget {
   const Createrequest({super.key});
@@ -175,7 +176,7 @@ class _CreaterequestState extends State<Createrequest> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final patient = _patient.text.trim();
     final bloodGroup = _bloodGroup;
     final hospital = _hospital;
@@ -200,15 +201,21 @@ class _CreaterequestState extends State<Createrequest> {
       return;
     }
 
-    final request = AppScope.read(context).createRequest(
-      patient: patient,
-      bloodGroup: bloodGroup,
-      units: int.parse(_units.split(' ').first),
-      hospital: hospital,
-      urgency: _urgency,
-      neededBy: _neededBy,
-      note: _note.text.trim(),
-    );
+    final app = AppScope.read(context);
+    BloodRequest? request;
+    final sent = await runTask(context, () async {
+      request = await app.createRequest(
+        patient: patient,
+        bloodGroup: bloodGroup,
+        units: int.parse(_units.split(' ').first),
+        hospital: hospital,
+        urgency: _urgency,
+        neededBy: _neededBy,
+        note: _note.text.trim(),
+      );
+    });
+    // If sending failed, the form stays filled in so the user can try again
+    if (!sent || !mounted) return;
     // Replaces the form, so going back can't submit it a second time
     Navigator.pushReplacementNamed(
       context,

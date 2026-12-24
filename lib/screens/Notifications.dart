@@ -65,7 +65,8 @@ class Notifications extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final match = app.matchingRequest;
+    final match =
+    app.available && app.requestAlerts ? app.matchingRequest : null;
     final accepted = app.myRequests
         .where((r) => r.isActive && r.donors.isNotEmpty)
         .toList();
@@ -142,7 +143,7 @@ class Notifications extends StatelessWidget {
                         r.donors.length == 1
                             ? 'One donor accepted'
                             : '${r.donors.length} donors accepted',
-                        'Your ${r.bloodGroup} request ${r.id}',
+                        'Your ${r.bloodGroup} request ${r.code}',
                         '/requesttracking',
                         arguments: r,
                       ),
@@ -156,15 +157,17 @@ class Notifications extends StatelessWidget {
                       const SizedBox(height: 16),
                     ],
 
-                    _sectionLabel('EARLIER'),
-                    const SizedBox(height: 16),
-                    _item(
-                      context,
-                      Icons.emoji_events_outlined,
-                      'Your donor badge is ready',
-                      '$badgeName  ·  ${formatDate(app.donations.first.date)}',
-                      '/badges',
-                    ),
+                    if (app.donationAlerts && app.donations.isNotEmpty) ...[
+                      _sectionLabel('EARLIER'),
+                      const SizedBox(height: 16),
+                      _item(
+                        context,
+                        Icons.emoji_events_outlined,
+                        'Your donor badge is ready',
+                        '$badgeName  ·  ${formatDate(app.donations.first.date)}',
+                        '/badges',
+                      ),
+                    ],
                   ],
                 ),
               ),
